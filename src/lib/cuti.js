@@ -28,11 +28,15 @@ export function hitungHariKerja(start, end) {
 
 // Sisa kuota = kuota - hari yang sudah diajukan/disetujui (Pending ikut dihitung sebagai reservasi)
 export async function sisaKuota(userId, quota, tahun) {
+  const awalTahun = `${tahun}-01-01`;
+  const akhirTahun = `${tahun}-12-31`;
   const { rows: [r] } = await q(
     `select coalesce(sum(r.days),0) terpakai
      from leave_requests r join leave_types t on t.id=r.leave_type_id
-     where r.user_id=$1 and t.potong_kuota and r.status = any($2) and extract(year from r.start_date)=$3`,
-    [userId, STATUS_AKTIF, tahun]
+     where r.user_id=$1 and t.potong_kuota = true
+       and r.status in ('Pending', 'Approved by Leader', 'Approved')
+       and r.start_date >= $2 and r.start_date <= $3`,
+    [userId, awalTahun, akhirTahun]
   );
   return quota - Number(r.terpakai);
 }

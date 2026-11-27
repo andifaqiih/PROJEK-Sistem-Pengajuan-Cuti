@@ -1,7 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
-    serverComponentsExternalPackages: ['@electric-sql/pglite', 'pg'],
+    serverComponentsExternalPackages: ['pg'],
+  },
+  webpack: (config, { isServer }) => {
+    if (isServer) {
+      config.externals = [...(config.externals || []), 'node:sqlite'];
+    }
+    return config;
   },
 };
 

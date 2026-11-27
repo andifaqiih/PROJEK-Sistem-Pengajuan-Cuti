@@ -12,6 +12,7 @@
 
 # local embedded database
 /.pglite-data/
+/cuti.db*
 
 # env files
 .env

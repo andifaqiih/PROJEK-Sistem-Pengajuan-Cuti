@@ -11,6 +11,8 @@ import { hitungHariKerja, todayISO, tambahHari, sisaKuota, STATUS_AKTIF } from '
 
 const v = (fd, k) => String(fd.get(k) ?? '').trim();
 const kembali = (path, pesan) => redirect(`${path}?error=${encodeURIComponent(pesan)}`);
+const isUniqueError = (e) =>
+  e?.code === '23505' || e?.errcode === 2067 || /UNIQUE constraint failed/i.test(e?.message || '');
 
 // ---------- Login / logout ----------
 export async function login(fd) {
@@ -66,8 +68,9 @@ export async function ajukanCuti(fd) {
 
   const { rows: [bentrok] } = await q(
     `select 1 from leave_requests
-     where user_id=$1 and status = any($2) and start_date<=$3 and end_date>=$4 limit 1`,
-    [me.id, STATUS_AKTIF, end, start]
+     where user_id=$1 and status in ('Pending', 'Approved by Leader', 'Approved')
+       and start_date<=$2 and end_date>=$3 limit 1`,
+    [me.id, end, start]
   );
   if (bentrok) kembali(back, 'Tanggal bertabrakan dengan cuti lain');
 
@@ -124,10 +127,13 @@ export async function keputusanKetua(fd) {
   if (aksi === 'reject' && !catatan) kembali(back, 'Catatan wajib jika menolak');
 
   await q(
-    `update leave_requests r set status=$1, leader_id=$2, leader_note=$3
-     from users u, divisions d
-     where r.id=$4 and r.status='Pending' and u.id=r.user_id and u.role='user'
-       and d.id=u.division_id and d.head_id=$2`,
+    `update leave_requests set status=$1, leader_id=$2, leader_note=$3
+     where id=$4 and status='Pending'
+       and user_id in (
+         select u.id from users u
+         join divisions d on d.id=u.division_id
+         where u.role='user' and d.head_id=$2
+       )`,
     [aksi === 'approve' ? 'Approved by Leader' : 'Rejected', me.id, catatan, id]
   );
   revalidatePath(back);
@@ -150,13 +156,16 @@ export async function keputusanHrd(fd) {
 
   // Alur 1: karyawan -> sudah disetujui ketua (atau tanpa ketua divisi). Alur 2: ketua/hrd -> langsung Pending di HRD.
   await q(
-    `update leave_requests r set status=$1, hrd_id=$2, hrd_note=$3
-     from users u
-     left join divisions d on d.id=u.division_id
-     where r.id=$4 and u.id=r.user_id
-       and ((u.role='user' and r.status='Approved by Leader')
-         or (u.role='user' and d.head_id is null and r.status='Pending')
-         or (u.role in ('ketua', 'hrd') and r.status='Pending'))`,
+    `update leave_requests set status=$1, hrd_id=$2, hrd_note=$3
+     where id=$4
+       and exists (
+         select 1 from users u
+         left join divisions d on d.id=u.division_id
+         where u.id=leave_requests.user_id
+           and ((u.role='user' and leave_requests.status='Approved by Leader')
+             or (u.role='user' and d.head_id is null and leave_requests.status='Pending')
+             or (u.role in ('ketua', 'hrd') and leave_requests.status='Pending'))
+       )`,
     [aksi === 'approve' ? 'Approved' : 'Rejected', me.id, catatan, id]
   );
   revalidatePath(back);
@@ -191,7 +200,7 @@ export async function buatUser(fd) {
       [username, email, hash, nama, role, divisi, kuota]
     );
   } catch (e) {
-    if (e.code === '23505') kembali(back, 'Username atau email sudah dipakai');
+    if (isUniqueError(e)) kembali(back, 'Username atau email sudah dipakai');
     throw e;
   }
   revalidatePath(back);
@@ -216,7 +225,7 @@ export async function buatDivisi(fd) {
     );
     if (head) await q('update users set division_id=$1 where id=$2', [d.id, head]);
   } catch (e) {
-    if (e.code === '23505') kembali(back, 'Nama divisi sudah ada atau ketua sudah memimpin divisi lain');
+    if (isUniqueError(e)) kembali(back, 'Nama divisi sudah ada atau ketua sudah memimpin divisi lain');
     throw e;
   }
   revalidatePath(back);

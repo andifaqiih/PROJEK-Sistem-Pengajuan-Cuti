@@ -35,22 +35,23 @@ export default async function Dashboard() {
     const { rows: [s] } = await q(`
       select count(*) masuk,
              count(*) filter (where r.status='Pending') pending,
-             count(*) filter (where r.status='Approved' and $2::date between r.start_date and r.end_date) sedang_cuti
+             count(*) filter (where r.status='Approved' and r.start_date <= $2 and r.end_date >= $2) sedang_cuti
       from leave_requests r
       join users u on u.id=r.user_id
       join divisions d on d.id=u.division_id
       where d.head_id=$1 and u.role='user'`, [me.id, hari]);
     kartu = [['Pengajuan masuk', s.masuk], ['Pending verifikasi', s.pending], ['Anggota sedang cuti', s.sedang_cuti]];
   } else {
+    const awalBulan = `${hari.slice(0, 7)}-01`;
     const { rows: [s] } = await q(`
-      select count(*) filter (where date_trunc('month', r.created_at)=date_trunc('month', now())) bulan_ini,
+      select count(*) filter (where r.created_at >= $2) bulan_ini,
              count(*) filter (where (u.role='user' and r.status='Approved by Leader')
                                  or (u.role='user' and d.head_id is null and r.status='Pending')
                                  or (u.role in ('ketua', 'hrd') and r.status='Pending')) pending,
-             count(*) filter (where r.status='Approved' and $1::date between r.start_date and r.end_date) sedang_cuti
+             count(*) filter (where r.status='Approved' and r.start_date <= $1 and r.end_date >= $1) sedang_cuti
       from leave_requests r
       join users u on u.id=r.user_id
-      left join divisions d on d.id=u.division_id`, [hari]);
+      left join divisions d on d.id=u.division_id`, [hari, awalBulan]);
     kartu = [['Pengajuan bulan ini', s.bulan_ini], ['Menunggu persetujuan final', s.pending], ['Sedang cuti hari ini', s.sedang_cuti]];
   }
 

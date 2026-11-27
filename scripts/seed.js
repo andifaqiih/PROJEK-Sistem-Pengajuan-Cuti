@@ -3,30 +3,77 @@ const path = require('path');
 const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 
-async function seedWithRunner(execSchema, query) {
-  const schemaSql = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
-  await execSchema(schemaSql);
+const PASSWORD_DEFAULT = '057';
 
-  const hash = await bcrypt.hash('password123', 10);
-  const akun = [
-    ['admin', 'admin@cuti.test', 'Admin Sistem', 'admin'],
-    ['hrd', 'hrd@cuti.test', 'Siti HRD', 'hrd'],
-    ['ketua', 'ketua@cuti.test', 'Budi Ketua', 'ketua'],
-    ['karyawan', 'karyawan@cuti.test', 'Andi Karyawan', 'user'],
-  ];
-  for (const [u, e, n, r] of akun) {
-    await query(
-      'insert into users (username, email, password_hash, full_name, role) values ($1,$2,$3,$4,$5) on conflict (username) do nothing',
-      [u, e, hash, n, r]
-    );
-  }
-  const { rows: [ketua] } = await query("select id from users where username='ketua'");
-  const { rows: [div] } = await query(
-    "insert into divisions (name, description, head_id) values ('IT', 'Divisi Teknologi Informasi', $1) on conflict (name) do update set head_id = excluded.head_id returning id",
-    [ketua.id]
-  );
-  await query("update users set division_id=$1 where username in ('ketua','karyawan')", [div.id]);
-}
+const SQLITE_SCHEMA = `
+create table if not exists divisions (
+  id integer primary key autoincrement,
+  name varchar(100) unique not null,
+  description text,
+  head_id integer unique references users(id) on delete set null,
+  created_at text default (datetime('now'))
+);
+
+create table if not exists users (
+  id integer primary key autoincrement,
+  username varchar(50) unique not null,
+  email varchar(150) unique not null,
+  password_hash text not null,
+  full_name varchar(150) not null,
+  role varchar(10) not null check (role in ('admin','user','ketua','hrd')),
+  division_id integer references divisions(id) on delete set null,
+  quota_tahunan real not null default 12,
+  active integer not null default 1,
+  joined_at text not null default (date('now'))
+);
+
+create table if not exists leave_types (
+  id integer primary key autoincrement,
+  name varchar(100) unique not null,
+  potong_kuota integer not null default 0,
+  min_notice_days integer not null default 0,
+  requires_attachment integer not null default 0
+);
+
+insert or ignore into leave_types (name, potong_kuota, min_notice_days, requires_attachment) values
+  ('Cuti Tahunan', 1, 3, 0),
+  ('Cuti Sakit', 0, 0, 1),
+  ('Cuti Menikah', 0, 0, 0),
+  ('Cuti Melahirkan', 0, 0, 0),
+  ('Cuti Duka', 0, 0, 0),
+  ('Cuti Lainnya', 0, 0, 0);
+
+create table if not exists leave_requests (
+  id integer primary key autoincrement,
+  user_id integer not null references users(id) on delete cascade,
+  leave_type_id integer not null references leave_types(id),
+  start_date text not null,
+  end_date text not null,
+  days real not null,
+  half_day integer not null default 0,
+  reason text not null,
+  handover_user_id integer references users(id),
+  task_notes text,
+  address text,
+  emergency_contact varchar(50),
+  attachment_note text,
+  status varchar(30) not null default 'Pending',
+  leader_id integer references users(id),
+  leader_note text,
+  hrd_id integer references users(id),
+  hrd_note text,
+  cancel_reason text,
+  created_at text default (datetime('now')),
+  check (end_date >= start_date)
+);
+`;
+
+const AKUN = [
+  ['admin', 'admin@cuti.test', 'Admin Sistem', 'admin'],
+  ['hrd', 'hrd@cuti.test', 'Siti HRD', 'hrd'],
+  ['ketua', 'ketua@cuti.test', 'Budi Ketua', 'ketua'],
+  ['karyawan', 'karyawan@cuti.test', 'Andi Karyawan', 'user'],
+];
 
 async function ensurePostgresDatabase(connectionString) {
   const url = new URL(connectionString);
@@ -59,32 +106,54 @@ async function ensurePostgresDatabase(connectionString) {
   const connectionString = (process.env.DATABASE_URL || '').trim();
   const isExternalPg =
     connectionString.startsWith('postgres://') || connectionString.startsWith('postgresql://');
+  const hash = await bcrypt.hash(PASSWORD_DEFAULT, 10);
 
   if (isExternalPg) {
     await ensurePostgresDatabase(connectionString);
     const pool = new Pool({ connectionString });
     try {
-      await seedWithRunner(
-        (sql) => pool.query(sql),
-        (text, params) => pool.query(text, params)
+      const schemaSql = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
+      await pool.query(schemaSql);
+      for (const [u, e, n, r] of AKUN) {
+        await pool.query(
+          'insert into users (username, email, password_hash, full_name, role) values ($1,$2,$3,$4,$5) on conflict (username) do update set email = excluded.email, password_hash = excluded.password_hash, full_name = excluded.full_name, role = excluded.role',
+          [u, e, hash, n, r]
+        );
+      }
+      const { rows: [ketua] } = await pool.query("select id from users where username='ketua'");
+      const { rows: [div] } = await pool.query(
+        "insert into divisions (name, description, head_id) values ('IT', 'Divisi Teknologi Informasi', $1) on conflict (name) do update set head_id = excluded.head_id returning id",
+        [ketua.id]
       );
-      console.log('Schema & seed PostgreSQL selesai. Password semua akun: password123');
+      await pool.query("update users set division_id=$1 where username in ('ketua','karyawan')", [div.id]);
+      console.log(`Schema & seed PostgreSQL selesai. Password semua akun: ${PASSWORD_DEFAULT}`);
     } finally {
       await pool.end();
     }
   } else {
-    const { PGlite } = await import('@electric-sql/pglite');
-    const dataDir = path.join(__dirname, '..', '.pglite-data');
-    const db = new PGlite(dataDir);
-    await db.waitReady;
+    const { DatabaseSync } = require('node:sqlite');
+    const dbPath = path.join(__dirname, '..', 'cuti.db');
+    const db = new DatabaseSync(dbPath);
     try {
-      await seedWithRunner(
-        (sql) => db.exec(sql),
-        (text, params) => db.query(text, params)
+      db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+      db.exec(SQLITE_SCHEMA);
+
+      const upsertUser = db.prepare(
+        'insert into users (username, email, password_hash, full_name, role) values (?, ?, ?, ?, ?) on conflict (username) do update set email = excluded.email, password_hash = excluded.password_hash, full_name = excluded.full_name, role = excluded.role'
       );
-      console.log('Schema & seed database lokal (.pglite-data) selesai. Password semua akun: password123');
+      for (const [u, e, n, r] of AKUN) {
+        upsertUser.run(u, e, hash, n, r);
+      }
+      const ketua = db.prepare("select id from users where username='ketua'").get();
+      const div = db
+        .prepare(
+          "insert into divisions (name, description, head_id) values ('IT', 'Divisi Teknologi Informasi', ?) on conflict (name) do update set head_id = excluded.head_id returning id"
+        )
+        .get(ketua.id);
+      db.prepare("update users set division_id=? where username in ('ketua','karyawan')").run(div.id);
+      console.log(`Schema & seed database lokal (cuti.db) selesai. Password semua akun: ${PASSWORD_DEFAULT}`);
     } finally {
-      await db.close();
+      db.close();
     }
   }
 })().catch((err) => {
