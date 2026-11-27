@@ -10,6 +10,9 @@
 # production
 /build
 
+# local embedded database
+/.pglite-data/
+
 # env files
 .env
 .env*.local
