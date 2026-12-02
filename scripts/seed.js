@@ -75,6 +75,15 @@ const AKUN = [
   ['karyawan', 'karyawan@cuti.test', 'Andi Karyawan', 'user'],
 ];
 
+const DIVISI_LAIN = [
+  ['HRD & GA', 'Divisi Sumber Daya Manusia dan Umum'],
+  ['Keuangan', 'Divisi Keuangan, Akuntansi, dan Perpajakan'],
+  ['Pemasaran', 'Divisi Pemasaran, Penjualan, dan Hubungan Pelanggan'],
+  ['Operasional', 'Divisi Operasional, Produksi, dan Logistik'],
+  ['Legal & Kepatuhan', 'Divisi Hukum, Regulasi, dan Kepatuhan Perusahaan'],
+  ['Riset & Pengembangan', 'Divisi Inovasi Produk dan Pengembangan Bisnis'],
+];
+
 async function ensurePostgresDatabase(connectionString) {
   const url = new URL(connectionString);
   const dbName = url.pathname.replace(/^\//, '');
@@ -125,7 +134,15 @@ async function ensurePostgresDatabase(connectionString) {
         "insert into divisions (name, description, head_id) values ('IT', 'Divisi Teknologi Informasi', $1) on conflict (name) do update set head_id = excluded.head_id returning id",
         [ketua.id]
       );
+      for (const [namaDiv, deskripsi] of DIVISI_LAIN) {
+        await pool.query(
+          'insert into divisions (name, description) values ($1, $2) on conflict (name) do update set description = excluded.description',
+          [namaDiv, deskripsi]
+        );
+      }
+      const { rows: [divHrd] } = await pool.query("select id from divisions where name='HRD & GA'");
       await pool.query("update users set division_id=$1 where username in ('ketua','karyawan')", [div.id]);
+      if (divHrd) await pool.query("update users set division_id=$1 where username='hrd'", [divHrd.id]);
       console.log(`Schema & seed PostgreSQL selesai. Password semua akun: ${PASSWORD_DEFAULT}`);
     } finally {
       await pool.end();
@@ -150,7 +167,15 @@ async function ensurePostgresDatabase(connectionString) {
           "insert into divisions (name, description, head_id) values ('IT', 'Divisi Teknologi Informasi', ?) on conflict (name) do update set head_id = excluded.head_id returning id"
         )
         .get(ketua.id);
+      const upsertDiv = db.prepare(
+        'insert into divisions (name, description) values (?, ?) on conflict (name) do update set description = excluded.description'
+      );
+      for (const [namaDiv, deskripsi] of DIVISI_LAIN) {
+        upsertDiv.run(namaDiv, deskripsi);
+      }
+      const divHrd = db.prepare("select id from divisions where name='HRD & GA'").get();
       db.prepare("update users set division_id=? where username in ('ketua','karyawan')").run(div.id);
+      if (divHrd) db.prepare("update users set division_id=? where username='hrd'").run(divHrd.id);
       console.log(`Schema & seed database lokal (cuti.db) selesai. Password semua akun: ${PASSWORD_DEFAULT}`);
     } finally {
       db.close();

@@ -113,7 +113,23 @@ function getSqlite() {
           "insert into divisions (name, description, head_id) values ('IT', 'Divisi Teknologi Informasi', ?) on conflict (name) do update set head_id = excluded.head_id returning id"
         )
         .get(ketua.id);
+      const divisiLain = [
+        ['HRD & GA', 'Divisi Sumber Daya Manusia dan Umum'],
+        ['Keuangan', 'Divisi Keuangan, Akuntansi, dan Perpajakan'],
+        ['Pemasaran', 'Divisi Pemasaran, Penjualan, dan Hubungan Pelanggan'],
+        ['Operasional', 'Divisi Operasional, Produksi, dan Logistik'],
+        ['Legal & Kepatuhan', 'Divisi Hukum, Regulasi, dan Kepatuhan Perusahaan'],
+        ['Riset & Pengembangan', 'Divisi Inovasi Produk dan Pengembangan Bisnis'],
+      ];
+      const insDiv = db.prepare(
+        'insert into divisions (name, description) values (?, ?) on conflict (name) do update set description = excluded.description'
+      );
+      for (const [namaDiv, deskripsi] of divisiLain) {
+        insDiv.run(namaDiv, deskripsi);
+      }
+      const divHrd = db.prepare("select id from divisions where name='HRD & GA'").get();
       db.prepare("update users set division_id=? where username in ('ketua','karyawan')").run(div.id);
+      if (divHrd) db.prepare("update users set division_id=? where username='hrd'").run(divHrd.id);
     }
 
     g.__cutiSqlite = db;
