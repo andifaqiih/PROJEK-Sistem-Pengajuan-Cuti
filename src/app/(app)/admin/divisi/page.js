@@ -2,10 +2,12 @@ import { redirect } from 'next/navigation';
 import { currentUser } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { buatDivisi } from '@/lib/actions';
+import { AlertError, Avatar } from '@/components/ui';
 
 export default async function KelolaDivisi({ searchParams }) {
   const me = await currentUser();
   if (me.role !== 'admin') redirect('/dashboard');
+
   const { rows: divisi } = await q(`
     select d.id, d.name, d.description, h.full_name head,
            (select count(*) from users u where u.division_id=d.id) anggota
@@ -18,34 +20,87 @@ export default async function KelolaDivisi({ searchParams }) {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Manajemen Divisi</h1>
-      {searchParams?.error && <p className="bg-red-50 text-red-700 p-2 rounded text-sm">{searchParams.error}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Manajemen Divisi</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Atur struktur divisi perusahaan dan tetapkan Ketua Divisi penanggung jawab.
+          </p>
+        </div>
+        <span className="inline-flex items-center rounded-full bg-indigo-50 px-3.5 py-1 text-xs font-bold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
+          {divisi.length} divisi
+        </span>
+      </div>
 
-      <form action={buatDivisi} className="bg-white p-4 rounded-xl shadow grid md:grid-cols-2 gap-3">
-        <input name="name" required placeholder="Nama divisi" className="border rounded p-2" />
-        <input name="description" placeholder="Deskripsi (opsional)" className="border rounded p-2" />
-        <select name="head_id" className="border rounded p-2">
-          <option value="">- pilih Ketua Divisi (opsional) -</option>
-          {calonKetua.map((k) => <option key={k.id} value={k.id}>{k.full_name}</option>)}
-        </select>
-        <button className="bg-indigo-600 text-white py-2 rounded">Tambah Divisi</button>
-      </form>
+      <AlertError message={searchParams?.error} />
 
-      <table className="w-full bg-white text-sm rounded-xl shadow overflow-hidden">
-        <thead className="bg-slate-100 text-left">
-          <tr><th className="p-2">Divisi</th><th>Ketua</th><th>Anggota</th><th>Deskripsi</th></tr>
-        </thead>
-        <tbody>
-          {divisi.map((d) => (
-            <tr key={d.id} className="border-t">
-              <td className="p-2">{d.name}</td>
-              <td>{d.head ?? '-'}</td>
-              <td>{d.anggota}</td>
-              <td>{d.description ?? '-'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="card p-6 space-y-4">
+        <h2 className="text-base font-bold text-slate-900">Tambah Divisi Baru</h2>
+        <form action={buatDivisi} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <label className="space-y-1 block">
+            <span className="text-xs font-semibold text-slate-600">Nama Divisi *</span>
+            <input name="name" required placeholder="Contoh: Keuangan" className="input-field" />
+          </label>
+          <label className="space-y-1 block">
+            <span className="text-xs font-semibold text-slate-600">Deskripsi</span>
+            <input name="description" placeholder="Deskripsi singkat (opsional)" className="input-field" />
+          </label>
+          <label className="space-y-1 block">
+            <span className="text-xs font-semibold text-slate-600">Ketua Divisi</span>
+            <select name="head_id" className="input-field">
+              <option value="">-- Pilih Ketua Divisi (opsional) --</option>
+              {calonKetua.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.full_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex items-end">
+            <button type="submit" className="btn-primary w-full">
+              + Tambah Divisi
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 border-b border-slate-200/80 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-5 py-3.5">Divisi</th>
+                <th className="px-4 py-3.5">Ketua Divisi</th>
+                <th className="px-4 py-3.5">Anggota</th>
+                <th className="px-4 py-3.5">Deskripsi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {divisi.map((d) => (
+                <tr key={d.id} className="hover:bg-slate-50/80 transition">
+                  <td className="px-5 py-3.5 font-bold text-slate-900">{d.name}</td>
+                  <td className="px-4 py-3.5">
+                    {d.head ? (
+                      <div className="flex items-center gap-2.5">
+                        <Avatar name={d.head} size="sm" />
+                        <span className="font-medium text-slate-800">{d.head}</span>
+                      </div>
+                    ) : (
+                      <span className="text-slate-400">Belum ditetapkan</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                      {d.anggota} orang
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5 text-slate-600">{d.description || '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }

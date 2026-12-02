@@ -2,11 +2,12 @@ import { redirect } from 'next/navigation';
 import { currentUser } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { keputusanHrd } from '@/lib/actions';
-import { StatusBadge } from '@/components/ui';
+import { AlertError, Avatar, EmptyState, RoleBadge, StatusBadge } from '@/components/ui';
 
 export default async function PersetujuanHrd({ searchParams }) {
   const me = await currentUser();
   if (me.role !== 'hrd') redirect('/dashboard');
+
   const { rows } = await q(`
     select r.id, r.start_date, r.end_date, r.days, r.reason, r.leader_note, r.status,
            u.full_name pemohon, u.role peran, t.name jenis
@@ -20,29 +21,94 @@ export default async function PersetujuanHrd({ searchParams }) {
     order by r.created_at`);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Persetujuan Final HRD</h1>
-      {searchParams?.error && <p className="bg-red-50 text-red-700 p-2 rounded text-sm">{searchParams.error}</p>}
-      {rows.length === 0 && <p>Tidak ada pengajuan yang menunggu persetujuan final.</p>}
-      {rows.map((r) => (
-        <div key={r.id} className="bg-white rounded-xl shadow p-4 space-y-1">
-          <div className="flex justify-between items-center">
-            <p className="font-semibold">{r.pemohon} <span className="text-xs text-slate-500">({r.peran})</span></p>
-            <StatusBadge status={r.status} />
-          </div>
-          <p className="text-sm">{r.jenis} · {r.start_date} s/d {r.end_date} ({Number(r.days)} hari)</p>
-          <p className="text-sm">Alasan: {r.reason}</p>
-          {r.leader_note && <p className="text-sm text-slate-600">Catatan Ketua Divisi: {r.leader_note}</p>}
-          <form action={keputusanHrd} className="pt-2 space-y-2">
-            <input type="hidden" name="id" value={r.id} />
-            <textarea name="catatan" placeholder="Catatan (wajib jika menolak)" className="w-full border rounded p-2 text-sm" />
-            <div className="flex gap-2">
-              <button name="aksi" value="approve" className="bg-green-600 text-white px-3 py-1 rounded">Setujui Final</button>
-              <button name="aksi" value="reject" className="bg-red-600 text-white px-3 py-1 rounded">Tolak</button>
-            </div>
-          </form>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Persetujuan Final HRD</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Berikan keputusan final atas pengajuan cuti yang telah terverifikasi.
+          </p>
         </div>
-      ))}
+        <span className="inline-flex items-center rounded-full bg-indigo-50 px-3.5 py-1 text-xs font-bold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
+          {rows.length} menunggu keputusan
+        </span>
+      </div>
+
+      <AlertError message={searchParams?.error} />
+
+      {rows.length === 0 ? (
+        <EmptyState
+          title="Antrean persetujuan kosong"
+          description="Tidak ada pengajuan cuti yang menunggu persetujuan final HRD saat ini."
+        />
+      ) : (
+        <div className="space-y-4">
+          {rows.map((r) => (
+            <div key={r.id} className="card p-6 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <Avatar name={r.pemohon} size="lg" />
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-bold text-slate-900">{r.pemohon}</p>
+                      <RoleBadge role={r.peran} />
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {r.jenis} · {r.start_date} s/d {r.end_date} ·{' '}
+                      <span className="font-semibold text-slate-700">{Number(r.days)} hari</span>
+                    </p>
+                  </div>
+                </div>
+                <StatusBadge status={r.status} />
+              </div>
+
+              <div className="space-y-2.5 bg-slate-50 rounded-xl p-4 border border-slate-100 text-sm">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Alasan Pengajuan</p>
+                  <p className="text-slate-700 mt-0.5">{r.reason}</p>
+                </div>
+                {r.leader_note && (
+                  <div className="rounded-xl bg-sky-50 border border-sky-100 px-3 py-2 text-xs text-sky-800">
+                    <span className="font-semibold">Catatan Ketua Divisi:</span> {r.leader_note}
+                  </div>
+                )}
+              </div>
+
+              <form action={keputusanHrd} className="space-y-3 pt-1">
+                <input type="hidden" name="id" value={r.id} />
+                <textarea
+                  name="catatan"
+                  rows={2}
+                  placeholder="Catatan HRD (wajib diisi jika menolak)..."
+                  className="input-field"
+                />
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    name="aksi"
+                    value="approve"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500"
+                  >
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                    Setujui Final
+                  </button>
+                  <button
+                    name="aksi"
+                    value="reject"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-500"
+                  >
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    Tolak
+                  </button>
+                </div>
+              </form>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

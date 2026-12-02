@@ -1,39 +1,177 @@
+import Link from 'next/link';
 import { currentUser } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { batalkanCuti } from '@/lib/actions';
-import { StatusBadge } from '@/components/ui';
+import { sisaKuota } from '@/lib/cuti';
+import { AlertError, EmptyState, StatusBadge } from '@/components/ui';
+
+function ApprovalSteps({ status }) {
+  const steps = [
+    { label: 'Diajukan', done: true },
+    {
+      label: 'Verifikasi Ketua',
+      done: status === 'Approved by Leader' || status === 'Approved',
+      active: status === 'Pending',
+      failed: status === 'Rejected',
+    },
+    {
+      label: 'Persetujuan HRD',
+      done: status === 'Approved',
+      active: status === 'Approved by Leader',
+      failed: status === 'Rejected',
+    },
+  ];
+
+  if (status === 'Cancelled') return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-2">
+      {steps.map((s, idx) => (
+        <div key={s.label} className="flex items-center gap-2 text-xs">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium ${
+              s.done
+                ? 'bg-emerald-50 text-emerald-700'
+                : s.failed
+                ? 'bg-rose-50 text-rose-600'
+                : s.active
+                ? 'bg-amber-50 text-amber-700'
+                : 'bg-slate-100 text-slate-400'
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                s.done ? 'bg-emerald-500' : s.failed ? 'bg-rose-500' : s.active ? 'bg-amber-500' : 'bg-slate-300'
+              }`}
+            />
+            {s.label}
+          </span>
+          {idx < steps.length - 1 && <span className="text-slate-300">&rarr;</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default async function CutiSaya({ searchParams }) {
   const me = await currentUser();
-  const { rows } = await q(`
-    select r.id, r.start_date, r.end_date, r.days, r.status, r.leader_note, r.hrd_note, r.cancel_reason, t.name jenis
-    from leave_requests r join leave_types t on t.id=r.leave_type_id
-    where r.user_id=$1 order by r.created_at desc`, [me.id]);
+  const tahun = new Date().getFullYear();
+  const sisa = await sisaKuota(me.id, Number(me.quota_tahunan), tahun);
+
+  const { rows } = await q(
+    `select r.id, r.start_date, r.end_date, r.days, r.reason, r.status,
+            r.leader_note, r.hrd_note, r.cancel_reason, t.name jenis
+     from leave_requests r join leave_types t on t.id=r.leave_type_id
+     where r.user_id=$1 order by r.created_at desc`,
+    [me.id]
+  );
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Riwayat Cuti Saya</h1>
-      {searchParams?.error && <p className="bg-red-50 text-red-700 p-2 rounded text-sm">{searchParams.error}</p>}
-      {rows.length === 0 && <p>Belum ada pengajuan.</p>}
-      {rows.map((r) => (
-        <div key={r.id} className="bg-white rounded-xl shadow p-4 space-y-1">
-          <div className="flex justify-between items-center">
-            <p className="font-semibold">{r.jenis}</p>
-            <StatusBadge status={r.status} />
-          </div>
-          <p className="text-sm">{r.start_date} s/d {r.end_date} ({Number(r.days)} hari)</p>
-          {r.leader_note && <p className="text-sm text-slate-600">Catatan Ketua: {r.leader_note}</p>}
-          {r.hrd_note && <p className="text-sm text-slate-600">Catatan HRD: {r.hrd_note}</p>}
-          {r.cancel_reason && <p className="text-sm text-slate-600">Alasan batal: {r.cancel_reason}</p>}
-          {r.status === 'Pending' && (
-            <form action={batalkanCuti} className="flex gap-2 pt-2">
-              <input type="hidden" name="id" value={r.id} />
-              <input name="alasan" required placeholder="Alasan pembatalan" className="border rounded p-1 text-sm flex-1" />
-              <button className="text-sm bg-slate-700 text-white px-3 rounded">Batalkan</button>
-            </form>
-          )}
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Riwayat Cuti Saya</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Pantau status pengajuan dan sisa kuota cuti tahunan Anda ({sisa} hari tersisa).
+          </p>
         </div>
-      ))}
+        <Link href="/cuti/baru" className="btn-primary shrink-0">
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Ajukan Cuti Baru
+        </Link>
+      </div>
+
+      <AlertError message={searchParams?.error} />
+
+      {rows.length === 0 ? (
+        <EmptyState
+          title="Belum ada pengajuan cuti"
+          description="Anda belum pernah mengajukan cuti. Klik tombol di bawah untuk membuat pengajuan pertama Anda."
+          action={
+            <Link href="/cuti/baru" className="btn-primary">
+              Ajukan Cuti Sekarang
+            </Link>
+          }
+        />
+      ) : (
+        <div className="space-y-4">
+          {rows.map((r) => (
+            <div key={r.id} className="card p-5 space-y-3 transition hover:shadow-md">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-bold text-slate-900">{r.jenis}</h2>
+                    <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                      {Number(r.days)} hari
+                    </span>
+                  </div>
+                  <p className="text-sm text-slate-600 flex items-center gap-1.5">
+                    <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"
+                      />
+                    </svg>
+                    <span>
+                      {r.start_date} s/d {r.end_date}
+                    </span>
+                  </p>
+                </div>
+                <StatusBadge status={r.status} />
+              </div>
+
+              {r.reason && (
+                <p className="text-sm text-slate-600 bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-100">
+                  <span className="font-semibold text-slate-700">Alasan:</span> {r.reason}
+                </p>
+              )}
+
+              <ApprovalSteps status={r.status} />
+
+              {(r.leader_note || r.hrd_note || r.cancel_reason) && (
+                <div className="space-y-1.5 pt-1 text-xs">
+                  {r.leader_note && (
+                    <div className="rounded-xl bg-sky-50 border border-sky-100 px-3 py-2 text-sky-800">
+                      <span className="font-semibold">Catatan Ketua Divisi:</span> {r.leader_note}
+                    </div>
+                  )}
+                  {r.hrd_note && (
+                    <div className="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2 text-indigo-800">
+                      <span className="font-semibold">Catatan HRD:</span> {r.hrd_note}
+                    </div>
+                  )}
+                  {r.cancel_reason && (
+                    <div className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 text-slate-700">
+                      <span className="font-semibold">Alasan Pembatalan:</span> {r.cancel_reason}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {r.status === 'Pending' && (
+                <form action={batalkanCuti} className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-slate-100">
+                  <input type="hidden" name="id" value={r.id} />
+                  <input
+                    name="alasan"
+                    required
+                    placeholder="Tulis alasan pembatalan jika ingin membatalkan..."
+                    className="input-field py-2 text-xs flex-1"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 shrink-0"
+                  >
+                    Batalkan Pengajuan
+                  </button>
+                </form>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
