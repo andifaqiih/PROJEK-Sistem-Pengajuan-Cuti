@@ -3,6 +3,7 @@ import { currentUser } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { buatUser } from '@/lib/actions';
 import { AlertError, Avatar, RoleBadge } from '@/components/ui';
+import { SubmitButton } from '@/components/Motion';
 
 export default async function KelolaUser({ searchParams }) {
   const me = await currentUser();
@@ -74,14 +75,14 @@ export default async function KelolaUser({ searchParams }) {
             <input name="quota_tahunan" type="number" step="0.5" min="0" defaultValue="12" className="input-field" />
           </label>
           <div className="flex items-end">
-            <button type="submit" className="btn-primary w-full">
+            <SubmitButton loadingText="Menyimpan..." className="btn-primary w-full">
               + Tambah Pengguna
-            </button>
+            </SubmitButton>
           </div>
         </form>
       </div>
 
-      <div className="card overflow-hidden">
+      <div className="card overflow-hidden animate-fade-up stagger-2">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-200/80 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -95,8 +96,12 @@ export default async function KelolaUser({ searchParams }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {users.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50/80 transition">
+              {users.map((u, i) => (
+                <tr
+                  key={u.id}
+                  style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
+                  className="animate-slide-right hover:bg-indigo-50/40 transition-colors"
+                >
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <Avatar name={u.full_name} size="sm" />

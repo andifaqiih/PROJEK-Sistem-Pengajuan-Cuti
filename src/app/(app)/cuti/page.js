@@ -39,11 +39,14 @@ function ApprovalSteps({ status }) {
                 : 'bg-slate-100 text-slate-400'
             }`}
           >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                s.done ? 'bg-emerald-500' : s.failed ? 'bg-rose-500' : s.active ? 'bg-amber-500' : 'bg-slate-300'
-              }`}
-            />
+            <span className="relative flex h-2 w-2 items-center justify-center">
+              {s.active && <span className="absolute inline-flex h-full w-full rounded-full bg-amber-500 animate-pulse-ring" />}
+              <span
+                className={`relative inline-flex h-1.5 w-1.5 rounded-full ${
+                  s.done ? 'bg-emerald-500' : s.failed ? 'bg-rose-500' : s.active ? 'bg-amber-500' : 'bg-slate-300'
+                }`}
+              />
+            </span>
             {s.label}
           </span>
           {idx < steps.length - 1 && <span className="text-slate-300">&rarr;</span>}
@@ -97,8 +100,12 @@ export default async function CutiSaya({ searchParams }) {
         />
       ) : (
         <div className="space-y-4">
-          {rows.map((r) => (
-            <div key={r.id} className="card p-5 space-y-3 transition hover:shadow-md">
+          {rows.map((r, i) => (
+            <div
+              key={r.id}
+              style={{ animationDelay: `${Math.min(i, 6) * 65}ms` }}
+              className="card-hover p-5 space-y-3 animate-fade-up"
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">

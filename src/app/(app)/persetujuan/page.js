@@ -29,7 +29,13 @@ export default async function PersetujuanHrd({ searchParams }) {
             Berikan keputusan final atas pengajuan cuti yang telah terverifikasi.
           </p>
         </div>
-        <span className="inline-flex items-center rounded-full bg-indigo-50 px-3.5 py-1 text-xs font-bold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
+        <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3.5 py-1 text-xs font-bold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
+          {rows.length > 0 && (
+            <span className="relative flex h-2 w-2 items-center justify-center">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-indigo-500 animate-pulse-ring" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-indigo-500" />
+            </span>
+          )}
           {rows.length} menunggu keputusan
         </span>
       </div>
@@ -43,8 +49,12 @@ export default async function PersetujuanHrd({ searchParams }) {
         />
       ) : (
         <div className="space-y-4">
-          {rows.map((r) => (
-            <div key={r.id} className="card p-6 space-y-4">
+          {rows.map((r, i) => (
+            <div
+              key={r.id}
+              style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}
+              className="card-hover p-6 space-y-4 animate-fade-up"
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Avatar name={r.pemohon} size="lg" />

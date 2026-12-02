@@ -3,11 +3,13 @@ const STATUS_STYLE = {
     wrap: 'bg-amber-50 text-amber-700 ring-amber-600/20',
     dot: 'bg-amber-500',
     label: 'Menunggu',
+    pulse: true,
   },
   'Approved by Leader': {
     wrap: 'bg-sky-50 text-sky-700 ring-sky-600/20',
     dot: 'bg-sky-500',
     label: 'Disetujui Ketua',
+    pulse: true,
   },
   'Approved': {
     wrap: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
@@ -42,9 +44,12 @@ export function StatusBadge({ status }) {
   return (
     <span
       title={status}
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${s.wrap}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition ${s.wrap}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
+      <span className="relative flex h-2 w-2 items-center justify-center">
+        {s.pulse && <span className={`absolute inline-flex h-full w-full rounded-full animate-pulse-ring ${s.dot}`} />}
+        <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${s.dot}`} />
+      </span>
       {s.label}
     </span>
   );
@@ -70,7 +75,7 @@ export function Avatar({ name, size = 'md' }) {
   const sizeCls = size === 'sm' ? 'h-8 w-8 text-xs' : size === 'lg' ? 'h-11 w-11 text-sm' : 'h-9 w-9 text-xs';
   return (
     <div
-      className={`${sizeCls} shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-bold grid place-items-center shadow-sm`}
+      className={`${sizeCls} shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-bold grid place-items-center shadow-sm transition-transform duration-200 hover:scale-105`}
     >
       {initials}
     </div>
@@ -80,7 +85,7 @@ export function Avatar({ name, size = 'md' }) {
 export function AlertError({ message }) {
   if (!message) return null;
   return (
-    <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+    <div className="animate-slide-right flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
       <svg className="h-5 w-5 shrink-0 text-rose-500 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
         <path
           fillRule="evenodd"
@@ -95,9 +100,9 @@ export function AlertError({ message }) {
 
 export function EmptyState({ title, description, action }) {
   return (
-    <div className="card p-10 text-center flex flex-col items-center justify-center">
-      <div className="h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-600 grid place-items-center mb-3">
-        <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+    <div className="card p-10 text-center flex flex-col items-center justify-center animate-fade-scale">
+      <div className="h-14 w-14 rounded-2xl bg-indigo-50 text-indigo-600 grid place-items-center mb-3 animate-float-slow">
+        <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
           <path
             strokeLinecap="round"
             strokeLinejoin="round"

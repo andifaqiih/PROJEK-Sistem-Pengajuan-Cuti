@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { SubmitButton } from './Motion';
 
 function hitungHariKerjaClient(start, end) {
   if (!start || !end || end < start) return 0;
@@ -56,7 +57,7 @@ export function LeaveForm({ jenis, rekan, action }) {
         </select>
 
         {selectedType && (
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div className="flex flex-wrap gap-2 pt-1 animate-fade-scale">
             {Boolean(selectedType.potong_kuota) ? (
               <span className="inline-flex items-center rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
                 Memotong kuota tahunan
@@ -127,7 +128,7 @@ export function LeaveForm({ jenis, rekan, action }) {
 
       {estimasiHari !== null && (
         <div
-          className={`rounded-xl px-4 py-2.5 text-sm font-medium flex items-center justify-between ${
+          className={`animate-fade-scale rounded-xl px-4 py-2.5 text-sm font-medium flex items-center justify-between ${
             estimasiHari > 0
               ? 'bg-indigo-50 text-indigo-700 border border-indigo-100'
               : 'bg-rose-50 text-rose-700 border border-rose-100'
@@ -203,12 +204,12 @@ export function LeaveForm({ jenis, rekan, action }) {
         </label>
       </div>
 
-      <button type="submit" className="btn-primary w-full py-3">
+      <SubmitButton loadingText="Mengirim pengajuan..." className="btn-primary w-full py-3">
         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
         </svg>
         Kirim Pengajuan Cuti
-      </button>
+      </SubmitButton>
     </form>
   );
 }

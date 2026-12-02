@@ -5,6 +5,7 @@ import { ajukanCuti } from '@/lib/actions';
 import { sisaKuota } from '@/lib/cuti';
 import { AlertError } from '@/components/ui';
 import { LeaveForm } from '@/components/LeaveForm';
+import { AnimatedProgressBar, CountUp } from '@/components/Motion';
 
 export default async function AjukanCuti({ searchParams }) {
   const me = await currentUser();
@@ -43,21 +44,16 @@ export default async function AjukanCuti({ searchParams }) {
         </div>
 
         <div className="space-y-4">
-          <div className="card p-5 space-y-3">
+          <div className="card-hover p-5 space-y-3 animate-fade-up stagger-1">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Kuota Cuti Tahunan {tahun}</p>
             <p className="text-sm text-slate-600">
-              Sisa kuota cuti tahunan: <span className="font-bold text-indigo-600">{sisa} hari</span>
+              Sisa kuota cuti tahunan: <span className="font-bold text-indigo-600"><CountUp value={sisa} /> hari</span>
             </p>
-            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-500"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            <AnimatedProgressBar percent={pct} />
             <p className="text-xs text-slate-400">Total jatah: {totalKuota} hari / tahun</p>
           </div>
 
-          <div className="card p-5 space-y-3 bg-indigo-50/50 border-indigo-100">
+          <div className="card p-5 space-y-3 bg-indigo-50/50 border-indigo-100 animate-fade-up stagger-2">
             <h2 className="text-sm font-bold text-indigo-900">Ketentuan Singkat</h2>
             <ul className="space-y-2 text-xs text-indigo-900/80 leading-relaxed">
               <li className="flex gap-2">
