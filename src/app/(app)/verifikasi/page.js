@@ -3,6 +3,7 @@ import { currentUser } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { keputusanKetua } from '@/lib/actions';
 import { AlertError, Avatar, EmptyState, StatusBadge } from '@/components/ui';
+import { TiltCard } from '@/components/Motion';
 
 export default async function Verifikasi({ searchParams }) {
   const me = await currentUser();
@@ -51,10 +52,11 @@ export default async function Verifikasi({ searchParams }) {
       ) : (
         <div className="space-y-4">
           {rows.map((r, i) => (
-            <div
+            <TiltCard
               key={r.id}
+              maxTilt={3}
               style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}
-              className="card-hover p-6 space-y-4 animate-fade-up"
+              className="card hover:shadow-xl hover:shadow-indigo-500/10 p-6 space-y-4 animate-fade-up"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -116,7 +118,7 @@ export default async function Verifikasi({ searchParams }) {
                   </button>
                 </div>
               </form>
-            </div>
+            </TiltCard>
           ))}
         </div>
       )}

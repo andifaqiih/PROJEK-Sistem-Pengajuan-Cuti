@@ -5,7 +5,7 @@ import { ajukanCuti } from '@/lib/actions';
 import { sisaKuota } from '@/lib/cuti';
 import { AlertError } from '@/components/ui';
 import { LeaveForm } from '@/components/LeaveForm';
-import { AnimatedProgressBar, CountUp } from '@/components/Motion';
+import { QuotaRing } from '@/components/Motion';
 
 export default async function AjukanCuti({ searchParams }) {
   const me = await currentUser();
@@ -38,22 +38,25 @@ export default async function AjukanCuti({ searchParams }) {
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 card p-6 sm:p-7 space-y-5">
-          <AlertError message={searchParams?.error} />
-          <LeaveForm jenis={jenis} rekan={rekan} action={ajukanCuti} />
+        <div className="lg:col-span-2 beam-wrapper shadow-lg shadow-indigo-500/10">
+          <div className="beam-inner p-6 sm:p-7 space-y-5">
+            <AlertError message={searchParams?.error} />
+            <LeaveForm jenis={jenis} rekan={rekan} action={ajukanCuti} />
+          </div>
         </div>
 
         <div className="space-y-4">
-          <div className="card-hover p-5 space-y-3 animate-fade-up stagger-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Kuota Cuti Tahunan {tahun}</p>
-            <p className="text-sm text-slate-600">
-              Sisa kuota cuti tahunan: <span className="font-bold text-indigo-600"><CountUp value={sisa} /> hari</span>
-            </p>
-            <AnimatedProgressBar percent={pct} />
-            <p className="text-xs text-slate-400">Total jatah: {totalKuota} hari / tahun</p>
+          <div className="beam-wrapper shadow-md shadow-indigo-500/10 animate-fade-up stagger-1">
+            <div className="beam-inner p-5 space-y-3 text-center">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Kuota Cuti Tahunan {tahun}</p>
+              <QuotaRing sisa={sisa} total={totalKuota} />
+              <p className="text-sm text-slate-600">
+                Sisa kuota cuti tahunan: <span className="font-bold text-indigo-600">{sisa} hari</span>
+              </p>
+            </div>
           </div>
 
-          <div className="card p-5 space-y-3 bg-indigo-50/50 border-indigo-100 animate-fade-up stagger-2">
+          <div className="card p-5 space-y-3 bg-indigo-50/70 border-indigo-100 animate-fade-up stagger-2">
             <h2 className="text-sm font-bold text-indigo-900">Ketentuan Singkat</h2>
             <ul className="space-y-2 text-xs text-indigo-900/80 leading-relaxed">
               <li className="flex gap-2">

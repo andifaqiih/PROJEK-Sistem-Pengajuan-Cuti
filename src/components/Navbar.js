@@ -2,16 +2,45 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar, RoleBadge } from './ui';
 
 export function Navbar({ user, menu, logoutAction }) {
   const pathname = usePathname();
+  const navRef = useRef(null);
+  const itemRefs = useRef({});
+  const [pill, setPill] = useState({ left: 0, width: 0, opacity: 0 });
+  const [hoveredHref, setHoveredHref] = useState(null);
+
+  const activeHref =
+    menu.find((m) =>
+      m.href === '/cuti' ? pathname === '/cuti' : pathname === m.href || pathname.startsWith(`${m.href}/`)
+    )?.href ?? null;
+
+  const targetHref = hoveredHref ?? activeHref;
+
+  useEffect(() => {
+    function syncPill() {
+      const el = targetHref ? itemRefs.current[targetHref] : null;
+      const container = navRef.current;
+      if (el && container) {
+        const cRect = container.getBoundingClientRect();
+        const eRect = el.getBoundingClientRect();
+        setPill({ left: eRect.left - cRect.left, width: eRect.width, opacity: 1 });
+      } else {
+        setPill((p) => ({ ...p, opacity: 0 }));
+      }
+    }
+    syncPill();
+    window.addEventListener('resize', syncPill);
+    return () => window.removeEventListener('resize', syncPill);
+  }, [targetHref, menu]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md transition-shadow">
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl shadow-sm shadow-indigo-500/5">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
         <Link href="/dashboard" className="flex items-center gap-2.5 group">
-          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white grid place-items-center shadow-sm shadow-indigo-500/25 transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 group-hover:shadow-md group-hover:shadow-indigo-500/35">
+          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white grid place-items-center shadow-md shadow-indigo-500/30 transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path
                 strokeLinecap="round"
@@ -21,27 +50,43 @@ export function Navbar({ user, menu, logoutAction }) {
             </svg>
           </div>
           <div>
-            <span className="font-bold text-slate-900 tracking-tight block leading-none transition-colors group-hover:text-indigo-700">
+            <span className="font-extrabold text-slate-900 tracking-tight block leading-none transition-colors group-hover:text-indigo-700">
               CutiFlow
             </span>
             <span className="text-[11px] text-slate-500 font-medium">Sistem Manajemen Cuti</span>
           </div>
         </Link>
 
-        <nav className="flex flex-wrap items-center gap-1">
+        {/* Spring-Gliding Pill Navigation */}
+        <nav
+          ref={navRef}
+          onMouseLeave={() => setHoveredHref(null)}
+          className="relative flex flex-wrap items-center gap-1 rounded-2xl bg-slate-100/80 p-1 ring-1 ring-inset ring-slate-200/70"
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              transform: `translateX(${pill.left}px)`,
+              width: `${pill.width}px`,
+              opacity: pill.opacity,
+              transition: 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease',
+            }}
+            className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-xl bg-white shadow-sm shadow-indigo-500/15 ring-1 ring-indigo-200/70"
+          />
           {menu.map((m) => {
-            const active =
-              m.href === '/cuti'
-                ? pathname === '/cuti'
-                : pathname === m.href || pathname.startsWith(`${m.href}/`);
+            const isActive = m.href === activeHref;
             return (
               <Link
                 key={m.href}
                 href={m.href}
-                className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all duration-200 active:scale-95 ${
-                  active
-                    ? 'bg-indigo-50 text-indigo-700 font-semibold shadow-sm shadow-indigo-500/10 ring-1 ring-inset ring-indigo-200/70'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ref={(el) => {
+                  itemRefs.current[m.href] = el;
+                }}
+                onMouseEnter={() => setHoveredHref(m.href)}
+                className={`relative z-10 px-3.5 py-1.5 rounded-xl text-sm transition-colors duration-200 ${
+                  isActive
+                    ? 'font-bold text-indigo-700'
+                    : 'font-medium text-slate-600 hover:text-indigo-700'
                 }`}
               >
                 {m.label}
@@ -63,7 +108,7 @@ export function Navbar({ user, menu, logoutAction }) {
           <form action={logoutAction}>
             <button
               title="Keluar"
-              className="group inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-all duration-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-95"
+              className="group inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition-all duration-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 hover:-translate-y-0.5 active:scale-95"
             >
               <svg
                 className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"

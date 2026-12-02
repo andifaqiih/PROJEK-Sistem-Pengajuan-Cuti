@@ -4,6 +4,7 @@ import { q } from '@/lib/db';
 import { batalkanCuti } from '@/lib/actions';
 import { sisaKuota } from '@/lib/cuti';
 import { AlertError, EmptyState, StatusBadge } from '@/components/ui';
+import { TiltCard } from '@/components/Motion';
 
 function ApprovalSteps({ status }) {
   const steps = [
@@ -101,10 +102,11 @@ export default async function CutiSaya({ searchParams }) {
       ) : (
         <div className="space-y-4">
           {rows.map((r, i) => (
-            <div
+            <TiltCard
               key={r.id}
-              style={{ animationDelay: `${Math.min(i, 6) * 65}ms` }}
-              className="card-hover p-5 space-y-3 animate-fade-up"
+              maxTilt={3.5}
+              style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}
+              className="card hover:shadow-xl hover:shadow-indigo-500/10 hover:border-indigo-200/80 p-5 space-y-3 animate-fade-up"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
@@ -175,7 +177,7 @@ export default async function CutiSaya({ searchParams }) {
                   </button>
                 </form>
               )}
-            </div>
+            </TiltCard>
           ))}
         </div>
       )}

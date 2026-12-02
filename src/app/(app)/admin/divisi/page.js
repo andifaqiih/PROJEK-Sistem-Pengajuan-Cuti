@@ -35,8 +35,9 @@ export default async function KelolaDivisi({ searchParams }) {
 
       <AlertError message={searchParams?.error} />
 
-      <div className="card p-6 space-y-4">
-        <h2 className="text-base font-bold text-slate-900">Tambah Divisi Baru</h2>
+      <div className="beam-wrapper shadow-lg shadow-indigo-500/10 animate-fade-up stagger-1">
+        <div className="beam-inner p-6 space-y-4">
+          <h2 className="text-base font-bold text-slate-900">Tambah Divisi Baru</h2>
         <form action={buatDivisi} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <label className="space-y-1 block">
             <span className="text-xs font-semibold text-slate-600">Nama Divisi *</span>
@@ -63,6 +64,7 @@ export default async function KelolaDivisi({ searchParams }) {
             </SubmitButton>
           </div>
         </form>
+        </div>
       </div>
 
       <div className="card overflow-hidden animate-fade-up stagger-2">
