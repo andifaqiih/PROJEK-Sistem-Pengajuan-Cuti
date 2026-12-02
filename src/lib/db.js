@@ -96,40 +96,56 @@ function getSqlite() {
     if (Number(row.total) === 0) {
       const hash = bcrypt.hashSync('057', 10);
       const akun = [
-        ['admin', 'admin@cuti.test', 'Admin Sistem', 'admin'],
-        ['hrd', 'hrd@cuti.test', 'Siti HRD', 'hrd'],
-        ['ketua', 'ketua@cuti.test', 'Budi Ketua', 'ketua'],
-        ['karyawan', 'karyawan@cuti.test', 'Andi Karyawan', 'user'],
+        ['admin', 'admin@cuti.test', 'Admin Sistem', 'admin', null],
+        ['ketua', 'ketua@cuti.test', 'Budi Ketua', 'ketua', 'IT'],
+        ['karyawan', 'karyawan@cuti.test', 'Andi Karyawan', 'user', 'IT'],
+        ['fajar.it', 'fajar.it@cuti.test', 'Fajar Nugroho', 'user', 'IT'],
+        ['hrd', 'hrd@cuti.test', 'Siti HRD', 'hrd', 'HRD & GA'],
+        ['ketua.hrd', 'ketua.hrd@cuti.test', 'Hendra Wijaya', 'ketua', 'HRD & GA'],
+        ['nadia.hrd', 'nadia.hrd@cuti.test', 'Nadia Putri', 'user', 'HRD & GA'],
+        ['ketua.keuangan', 'ketua.keuangan@cuti.test', 'Dewi Lestari', 'ketua', 'Keuangan'],
+        ['rizky.keuangan', 'rizky.keuangan@cuti.test', 'Rizky Pratama', 'user', 'Keuangan'],
+        ['sari.keuangan', 'sari.keuangan@cuti.test', 'Sari Wulandari', 'user', 'Keuangan'],
+        ['ketua.pemasaran', 'ketua.pemasaran@cuti.test', 'Dimas Saputra', 'ketua', 'Pemasaran'],
+        ['ayu.pemasaran', 'ayu.pemasaran@cuti.test', 'Ayu Kartika', 'user', 'Pemasaran'],
+        ['bagas.pemasaran', 'bagas.pemasaran@cuti.test', 'Bagas Ramadhan', 'user', 'Pemasaran'],
+        ['ketua.operasional', 'ketua.operasional@cuti.test', 'Eko Prasetyo', 'ketua', 'Operasional'],
+        ['wahyu.operasional', 'wahyu.operasional@cuti.test', 'Wahyu Hidayat', 'user', 'Operasional'],
+        ['intan.operasional', 'intan.operasional@cuti.test', 'Intan Permata', 'user', 'Operasional'],
+        ['ketua.legal', 'ketua.legal@cuti.test', 'Ratna Kusuma', 'ketua', 'Legal & Kepatuhan'],
+        ['arif.legal', 'arif.legal@cuti.test', 'Arif Budiman', 'user', 'Legal & Kepatuhan'],
+        ['melisa.legal', 'melisa.legal@cuti.test', 'Melisa Anggraini', 'user', 'Legal & Kepatuhan'],
+        ['ketua.rnd', 'ketua.rnd@cuti.test', 'Reza Mahendra', 'ketua', 'Riset & Pengembangan'],
+        ['tiara.rnd', 'tiara.rnd@cuti.test', 'Tiara Safitri', 'user', 'Riset & Pengembangan'],
+        ['ilham.rnd', 'ilham.rnd@cuti.test', 'Ilham Fauzi', 'user', 'Riset & Pengembangan'],
+      ];
+      const divisi = [
+        ['IT', 'Divisi Teknologi Informasi', 'ketua'],
+        ['HRD & GA', 'Divisi Sumber Daya Manusia dan Umum', 'ketua.hrd'],
+        ['Keuangan', 'Divisi Keuangan, Akuntansi, dan Perpajakan', 'ketua.keuangan'],
+        ['Pemasaran', 'Divisi Pemasaran, Penjualan, dan Hubungan Pelanggan', 'ketua.pemasaran'],
+        ['Operasional', 'Divisi Operasional, Produksi, dan Logistik', 'ketua.operasional'],
+        ['Legal & Kepatuhan', 'Divisi Hukum, Regulasi, dan Kepatuhan Perusahaan', 'ketua.legal'],
+        ['Riset & Pengembangan', 'Divisi Inovasi Produk dan Pengembangan Bisnis', 'ketua.rnd'],
       ];
       const insUser = db.prepare(
-        'insert or ignore into users (username, email, password_hash, full_name, role) values (?, ?, ?, ?, ?)'
+        'insert into users (username, email, password_hash, full_name, role) values (?, ?, ?, ?, ?) on conflict (username) do update set full_name = excluded.full_name returning id'
       );
+      const userIds = {};
       for (const [u, e, n, r] of akun) {
-        insUser.run(u, e, hash, n, r);
+        userIds[u] = insUser.get(u, e, hash, n, r).id;
       }
-      const ketua = db.prepare("select id from users where username='ketua'").get();
-      const div = db
-        .prepare(
-          "insert into divisions (name, description, head_id) values ('IT', 'Divisi Teknologi Informasi', ?) on conflict (name) do update set head_id = excluded.head_id returning id"
-        )
-        .get(ketua.id);
-      const divisiLain = [
-        ['HRD & GA', 'Divisi Sumber Daya Manusia dan Umum'],
-        ['Keuangan', 'Divisi Keuangan, Akuntansi, dan Perpajakan'],
-        ['Pemasaran', 'Divisi Pemasaran, Penjualan, dan Hubungan Pelanggan'],
-        ['Operasional', 'Divisi Operasional, Produksi, dan Logistik'],
-        ['Legal & Kepatuhan', 'Divisi Hukum, Regulasi, dan Kepatuhan Perusahaan'],
-        ['Riset & Pengembangan', 'Divisi Inovasi Produk dan Pengembangan Bisnis'],
-      ];
       const insDiv = db.prepare(
-        'insert into divisions (name, description) values (?, ?) on conflict (name) do update set description = excluded.description'
+        'insert into divisions (name, description, head_id) values (?, ?, ?) on conflict (name) do update set description = excluded.description, head_id = excluded.head_id returning id'
       );
-      for (const [namaDiv, deskripsi] of divisiLain) {
-        insDiv.run(namaDiv, deskripsi);
+      const divIds = {};
+      for (const [namaDiv, deskripsi, headUser] of divisi) {
+        divIds[namaDiv] = insDiv.get(namaDiv, deskripsi, headUser ? userIds[headUser] : null).id;
       }
-      const divHrd = db.prepare("select id from divisions where name='HRD & GA'").get();
-      db.prepare("update users set division_id=? where username in ('ketua','karyawan')").run(div.id);
-      if (divHrd) db.prepare("update users set division_id=? where username='hrd'").run(divHrd.id);
+      const setDiv = db.prepare('update users set division_id=? where username=?');
+      for (const [u, , , , namaDiv] of akun) {
+        if (namaDiv && divIds[namaDiv]) setDiv.run(divIds[namaDiv], u);
+      }
     }
 
     g.__cutiSqlite = db;

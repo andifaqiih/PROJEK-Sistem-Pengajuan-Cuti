@@ -68,20 +68,55 @@ create table if not exists leave_requests (
 );
 `;
 
+// [username, email, full_name, role, division_name]
 const AKUN = [
-  ['admin', 'admin@cuti.test', 'Admin Sistem', 'admin'],
-  ['hrd', 'hrd@cuti.test', 'Siti HRD', 'hrd'],
-  ['ketua', 'ketua@cuti.test', 'Budi Ketua', 'ketua'],
-  ['karyawan', 'karyawan@cuti.test', 'Andi Karyawan', 'user'],
+  ['admin', 'admin@cuti.test', 'Admin Sistem', 'admin', null],
+
+  // IT
+  ['ketua', 'ketua@cuti.test', 'Budi Ketua', 'ketua', 'IT'],
+  ['karyawan', 'karyawan@cuti.test', 'Andi Karyawan', 'user', 'IT'],
+  ['fajar.it', 'fajar.it@cuti.test', 'Fajar Nugroho', 'user', 'IT'],
+
+  // HRD & GA
+  ['hrd', 'hrd@cuti.test', 'Siti HRD', 'hrd', 'HRD & GA'],
+  ['ketua.hrd', 'ketua.hrd@cuti.test', 'Hendra Wijaya', 'ketua', 'HRD & GA'],
+  ['nadia.hrd', 'nadia.hrd@cuti.test', 'Nadia Putri', 'user', 'HRD & GA'],
+
+  // Keuangan
+  ['ketua.keuangan', 'ketua.keuangan@cuti.test', 'Dewi Lestari', 'ketua', 'Keuangan'],
+  ['rizky.keuangan', 'rizky.keuangan@cuti.test', 'Rizky Pratama', 'user', 'Keuangan'],
+  ['sari.keuangan', 'sari.keuangan@cuti.test', 'Sari Wulandari', 'user', 'Keuangan'],
+
+  // Pemasaran
+  ['ketua.pemasaran', 'ketua.pemasaran@cuti.test', 'Dimas Saputra', 'ketua', 'Pemasaran'],
+  ['ayu.pemasaran', 'ayu.pemasaran@cuti.test', 'Ayu Kartika', 'user', 'Pemasaran'],
+  ['bagas.pemasaran', 'bagas.pemasaran@cuti.test', 'Bagas Ramadhan', 'user', 'Pemasaran'],
+
+  // Operasional
+  ['ketua.operasional', 'ketua.operasional@cuti.test', 'Eko Prasetyo', 'ketua', 'Operasional'],
+  ['wahyu.operasional', 'wahyu.operasional@cuti.test', 'Wahyu Hidayat', 'user', 'Operasional'],
+  ['intan.operasional', 'intan.operasional@cuti.test', 'Intan Permata', 'user', 'Operasional'],
+
+  // Legal & Kepatuhan
+  ['ketua.legal', 'ketua.legal@cuti.test', 'Ratna Kusuma', 'ketua', 'Legal & Kepatuhan'],
+  ['arif.legal', 'arif.legal@cuti.test', 'Arif Budiman', 'user', 'Legal & Kepatuhan'],
+  ['melisa.legal', 'melisa.legal@cuti.test', 'Melisa Anggraini', 'user', 'Legal & Kepatuhan'],
+
+  // Riset & Pengembangan
+  ['ketua.rnd', 'ketua.rnd@cuti.test', 'Reza Mahendra', 'ketua', 'Riset & Pengembangan'],
+  ['tiara.rnd', 'tiara.rnd@cuti.test', 'Tiara Safitri', 'user', 'Riset & Pengembangan'],
+  ['ilham.rnd', 'ilham.rnd@cuti.test', 'Ilham Fauzi', 'user', 'Riset & Pengembangan'],
 ];
 
-const DIVISI_LAIN = [
-  ['HRD & GA', 'Divisi Sumber Daya Manusia dan Umum'],
-  ['Keuangan', 'Divisi Keuangan, Akuntansi, dan Perpajakan'],
-  ['Pemasaran', 'Divisi Pemasaran, Penjualan, dan Hubungan Pelanggan'],
-  ['Operasional', 'Divisi Operasional, Produksi, dan Logistik'],
-  ['Legal & Kepatuhan', 'Divisi Hukum, Regulasi, dan Kepatuhan Perusahaan'],
-  ['Riset & Pengembangan', 'Divisi Inovasi Produk dan Pengembangan Bisnis'],
+// [name, description, head_username]
+const DIVISI = [
+  ['IT', 'Divisi Teknologi Informasi', 'ketua'],
+  ['HRD & GA', 'Divisi Sumber Daya Manusia dan Umum', 'ketua.hrd'],
+  ['Keuangan', 'Divisi Keuangan, Akuntansi, dan Perpajakan', 'ketua.keuangan'],
+  ['Pemasaran', 'Divisi Pemasaran, Penjualan, dan Hubungan Pelanggan', 'ketua.pemasaran'],
+  ['Operasional', 'Divisi Operasional, Produksi, dan Logistik', 'ketua.operasional'],
+  ['Legal & Kepatuhan', 'Divisi Hukum, Regulasi, dan Kepatuhan Perusahaan', 'ketua.legal'],
+  ['Riset & Pengembangan', 'Divisi Inovasi Produk dan Pengembangan Bisnis', 'ketua.rnd'],
 ];
 
 async function ensurePostgresDatabase(connectionString) {
@@ -123,27 +158,33 @@ async function ensurePostgresDatabase(connectionString) {
     try {
       const schemaSql = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
       await pool.query(schemaSql);
+
+      const userIdByUsername = {};
       for (const [u, e, n, r] of AKUN) {
-        await pool.query(
-          'insert into users (username, email, password_hash, full_name, role) values ($1,$2,$3,$4,$5) on conflict (username) do update set email = excluded.email, password_hash = excluded.password_hash, full_name = excluded.full_name, role = excluded.role',
+        const { rows: [row] } = await pool.query(
+          'insert into users (username, email, password_hash, full_name, role) values ($1,$2,$3,$4,$5) on conflict (username) do update set email = excluded.email, password_hash = excluded.password_hash, full_name = excluded.full_name, role = excluded.role returning id',
           [u, e, hash, n, r]
         );
+        userIdByUsername[u] = row.id;
       }
-      const { rows: [ketua] } = await pool.query("select id from users where username='ketua'");
-      const { rows: [div] } = await pool.query(
-        "insert into divisions (name, description, head_id) values ('IT', 'Divisi Teknologi Informasi', $1) on conflict (name) do update set head_id = excluded.head_id returning id",
-        [ketua.id]
-      );
-      for (const [namaDiv, deskripsi] of DIVISI_LAIN) {
-        await pool.query(
-          'insert into divisions (name, description) values ($1, $2) on conflict (name) do update set description = excluded.description',
-          [namaDiv, deskripsi]
+
+      const divIdByName = {};
+      for (const [namaDiv, deskripsi, headUser] of DIVISI) {
+        const headId = headUser ? userIdByUsername[headUser] : null;
+        const { rows: [row] } = await pool.query(
+          'insert into divisions (name, description, head_id) values ($1, $2, $3) on conflict (name) do update set description = excluded.description, head_id = excluded.head_id returning id',
+          [namaDiv, deskripsi, headId]
         );
+        divIdByName[namaDiv] = row.id;
       }
-      const { rows: [divHrd] } = await pool.query("select id from divisions where name='HRD & GA'");
-      await pool.query("update users set division_id=$1 where username in ('ketua','karyawan')", [div.id]);
-      if (divHrd) await pool.query("update users set division_id=$1 where username='hrd'", [divHrd.id]);
-      console.log(`Schema & seed PostgreSQL selesai. Password semua akun: ${PASSWORD_DEFAULT}`);
+
+      for (const [u, , , , namaDiv] of AKUN) {
+        if (namaDiv && divIdByName[namaDiv]) {
+          await pool.query('update users set division_id=$1 where username=$2', [divIdByName[namaDiv], u]);
+        }
+      }
+
+      console.log(`Schema & seed PostgreSQL selesai (${AKUN.length} pengguna, ${DIVISI.length} divisi). Password semua akun: ${PASSWORD_DEFAULT}`);
     } finally {
       await pool.end();
     }
@@ -156,27 +197,32 @@ async function ensurePostgresDatabase(connectionString) {
       db.exec(SQLITE_SCHEMA);
 
       const upsertUser = db.prepare(
-        'insert into users (username, email, password_hash, full_name, role) values (?, ?, ?, ?, ?) on conflict (username) do update set email = excluded.email, password_hash = excluded.password_hash, full_name = excluded.full_name, role = excluded.role'
+        'insert into users (username, email, password_hash, full_name, role) values (?, ?, ?, ?, ?) on conflict (username) do update set email = excluded.email, password_hash = excluded.password_hash, full_name = excluded.full_name, role = excluded.role returning id'
       );
+      const userIdByUsername = {};
       for (const [u, e, n, r] of AKUN) {
-        upsertUser.run(u, e, hash, n, r);
+        const row = upsertUser.get(u, e, hash, n, r);
+        userIdByUsername[u] = row.id;
       }
-      const ketua = db.prepare("select id from users where username='ketua'").get();
-      const div = db
-        .prepare(
-          "insert into divisions (name, description, head_id) values ('IT', 'Divisi Teknologi Informasi', ?) on conflict (name) do update set head_id = excluded.head_id returning id"
-        )
-        .get(ketua.id);
+
       const upsertDiv = db.prepare(
-        'insert into divisions (name, description) values (?, ?) on conflict (name) do update set description = excluded.description'
+        'insert into divisions (name, description, head_id) values (?, ?, ?) on conflict (name) do update set description = excluded.description, head_id = excluded.head_id returning id'
       );
-      for (const [namaDiv, deskripsi] of DIVISI_LAIN) {
-        upsertDiv.run(namaDiv, deskripsi);
+      const divIdByName = {};
+      for (const [namaDiv, deskripsi, headUser] of DIVISI) {
+        const headId = headUser ? userIdByUsername[headUser] : null;
+        const row = upsertDiv.get(namaDiv, deskripsi, headId);
+        divIdByName[namaDiv] = row.id;
       }
-      const divHrd = db.prepare("select id from divisions where name='HRD & GA'").get();
-      db.prepare("update users set division_id=? where username in ('ketua','karyawan')").run(div.id);
-      if (divHrd) db.prepare("update users set division_id=? where username='hrd'").run(divHrd.id);
-      console.log(`Schema & seed database lokal (cuti.db) selesai. Password semua akun: ${PASSWORD_DEFAULT}`);
+
+      const setDiv = db.prepare('update users set division_id=? where username=?');
+      for (const [u, , , , namaDiv] of AKUN) {
+        if (namaDiv && divIdByName[namaDiv]) {
+          setDiv.run(divIdByName[namaDiv], u);
+        }
+      }
+
+      console.log(`Schema & seed database lokal (cuti.db) selesai (${AKUN.length} pengguna, ${DIVISI.length} divisi). Password semua akun: ${PASSWORD_DEFAULT}`);
     } finally {
       db.close();
     }
